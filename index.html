@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Os Amigos Fofoqueiros</title>
+<style>
+    body { font-family: Arial, sans-serif; background-color: #f0f0f0; margin: 0; padding: 0; }
+    header { background-color: #ff69b4; padding: 15px; color: white; text-align: center; }
+    .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 10px; margin-top: 20px; }
+    input, button, textarea, select { width: 100%; padding: 10px; margin-top: 10px; border-radius: 5px; border: 1px solid #ccc; }
+    button { background-color: #ff69b4; color: white; cursor: pointer; border: none; }
+    button:hover { background-color: #ff1493; }
+    .hidden { display: none; }
+    .advertencia { background: #ffe4e1; padding: 8px; border-radius: 5px; margin-top: 5px; }
+    .tarefa { background: #e0ffff; padding: 8px; border-radius: 5px; margin-top: 5px; }
+    .chat-box { border: 1px solid #ccc; padding: 10px; height: 200px; overflow-y: auto; margin-top: 10px; background: #fafafa; }
+    .msg { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Os Amigos Fofoqueiros</h1>
+</header>
+
+<div class="container" id="loginDiv">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Usuário">
+    <input type="password" id="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+</div>
+
+<div class="container hidden" id="adminPanel">
+    <h2>Painel de Admin</h2>
+    <button onclick="logout()">Sair</button>
+
+    <h3>Criar Advertência</h3>
+    <select id="advUser"></select>
+    <input type="text" id="advText" placeholder="Motivo da advertência">
+    <button onclick="addAdvertencia()">Enviar Advertência</button>
+
+    <h3>Criar Tarefa</h3>
+    <select id="taskUser"></select>
+    <input type="text" id="taskText" placeholder="Descrição da tarefa">
+    <button onclick="addTarefa()">Criar Tarefa</button>
+
+    <h3>Chat</h3>
+    <div class="chat-box" id="chatAdmin"></div>
+    <input type="text" id="chatInputAdmin" placeholder="Mensagem">
+    <button onclick="sendMessage('admin')">Enviar</button>
+
+    <h3>Cronograma de Brincadeiras</h3>
+    <p>Seg e Ter: Pega-pega gelo<br>Qua e Qui: Pega-pega corrente<br>Sex: Round 6</p>
+
+    <h3>Cronograma dos Canais</h3>
+    <p>Seg e Ter: Sonic<br>Qua e Qui: Mundo do Torajo<br>Sex: Livre</p>
+</div>
+
+<div class="container hidden" id="participantPanel">
+    <h2>Painel de Participante</h2>
+    <button onclick="logout()">Sair</button>
+
+    <h3>Minhas Advertências</h3>
+    <div id="myAdvertencias"></div>
+
+    <h3>Minhas Tarefas</h3>
+    <div id="myTarefas"></div>
+
+    <h3>Chat</h3>
+    <div class="chat-box" id="chatPart"></div>
+    <input type="text" id="chatInputPart" placeholder="Mensagem">
+    <button onclick="sendMessage('part')">Enviar</button>
+
+    <h3>Cronograma de Brincadeiras</h3>
+    <p>Seg e Ter: Pega-pega gelo<br>Qua e Qui: Pega-pega corrente<br>Sex: Round 6</p>
+
+    <h3>Cronograma dos Canais</h3>
+    <p>Seg e Ter: Sonic<br>Qua e Qui: Mundo do Torajo<br>Sex: Livre</p>
+</div>
+
+<script>
+const admins = {
+    "Joãovictorlíder01": "frontman001",
+    "Nicollasdavi02": "davi456",
+    "Joãomiguelcoordenador03": "coord010",
+    "Joãomiguelvicecoordenador04": "vice000"
+};
+
+const participants = {
+    "Alexandre05": "alex099",
+    "Miguel06": "Liberato100",
+    "Ana07": "Vitória777",
+    "Filipe08": "888F"
+};
+
+function login() {
+    const user = document.getElementById("username").value;
+    const pass = document.getElementById("password").value;
+
+    if (admins[user] === pass) {
+        sessionStorage.setItem("role", "admin");
+        sessionStorage.setItem("user", user);
+        loadParticipantsSelect();
+        document.getElementById("loginDiv").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+        loadChat();
+    } else if (participants[user] === pass) {
+        sessionStorage.setItem("role", "part");
+        sessionStorage.setItem("user", user);
+        document.getElementById("loginDiv").classList.add("hidden");
+        document.getElementById("participantPanel").classList.remove("hidden");
+        loadAdvertencias();
+        loadTarefas();
+        loadChat();
+    } else {
+        alert("Usuário ou senha inválidos!");
+    }
+}
+
+function logout() {
+    sessionStorage.clear();
+    location.reload();
+}
+
+function loadParticipantsSelect() {
+    let selectAdv = document.getElementById("advUser");
+    let selectTask = document.getElementById("taskUser");
+    selectAdv.innerHTML = "";
+    selectTask.innerHTML = "";
+    for (let p in participants) {
+        selectAdv.innerHTML += `<option value="${p}">${p}</option>`;
+        selectTask.innerHTML += `<option value="${p}">${p}</option>`;
+    }
+}
+
+function addAdvertencia() {
+    let user = document.getElementById("advUser").value;
+    let text = document.getElementById("advText").value;
+    if (!text) return;
+    let advs = JSON.parse(localStorage.getItem("advertencias") || "{}");
+    if (!advs[user]) advs[user] = [];
+    advs[user].push(text);
+    localStorage.setItem("advertencias", JSON.stringify(advs));
+    document.getElementById("advText").value = "";
+    alert("Advertência enviada!");
+}
+
+function loadAdvertencias() {
+    let user = sessionStorage.getItem("user");
+    let advs = JSON.parse(localStorage.getItem("advertencias") || "{}");
+    let div = document.getElementById("myAdvertencias");
+    div.innerHTML = "";
+    if (advs[user]) {
+        advs[user].forEach(a => {
+            div.innerHTML += `<div class="advertencia">${a}</div>`;
+        });
+    }
+}
+
+function addTarefa() {
+    let user = document.getElementById("taskUser").value;
+    let text = document.getElementById("taskText").value;
+    if (!text) return;
+    let tasks = JSON.parse(localStorage.getItem("tarefas") || "{}");
+    if (!tasks[user]) tasks[user] = [];
+    tasks[user].push(text);
+    localStorage.setItem("tarefas", JSON.stringify(tasks));
+    document.getElementById("taskText").value = "";
+    alert("Tarefa criada!");
+}
+
+function loadTarefas() {
+    let user = sessionStorage.getItem("user");
+    let tasks = JSON.parse(localStorage.getItem("tarefas") || "{}");
+    let div = document.getElementById("myTarefas");
+    div.innerHTML = "";
+    if (tasks[user]) {
+        tasks[user].forEach(t => {
+            div.innerHTML += `<div class="tarefa">${t}</div>`;
+        });
+    }
+}
+
+function sendMessage(role) {
+    let inputId = role === "admin" ? "chatInputAdmin" : "chatInputPart";
+    let boxId = role === "admin" ? "chatAdmin" : "chatPart";
+    let msg = document.getElementById(inputId).value;
+    if (!msg) return;
+    let chat = JSON.parse(localStorage.getItem("chat") || "[]");
+    chat.push({user: sessionStorage.getItem("user"), text: msg});
+    localStorage.setItem("chat", JSON.stringify(chat));
+    document.getElementById(inputId).value = "";
+    loadChat();
+}
+
+function loadChat() {
+    let chat = JSON.parse(localStorage.getItem("chat") || "[]");
+    let adminBox = document.getElementById("chatAdmin");
+    let partBox = document.getElementById("chatPart");
+    if (adminBox) adminBox.innerHTML = "";
+    if (partBox) partBox.innerHTML = "";
+    chat.forEach(c => {
+        let msgHTML = `<div class="msg"><b>${c.user}:</b> ${c.text}</div>`;
+        if (adminBox) adminBox.innerHTML += msgHTML;
+        if (partBox) partBox.innerHTML += msgHTML;
+    });
+}
+</script>
+
+</body>
+</html>
